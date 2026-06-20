@@ -23,7 +23,18 @@ data class Profile(
     val simId: Int = -1,                   // 발신 SIM ID (-1: 기본)
     val targetNumbers: List<String> = listOf(),
     val filterGroups: List<FilterGroup> = listOf()
-)
+) {
+    fun shouldForward(sender: String, message: String): Boolean {
+        if (filterGroups.isEmpty()) return true
+        return filterGroups.any { group ->
+            if (group.logic == "AND") {
+                group.conditions.all { it.check(sender, message) }
+            } else {
+                group.conditions.any { it.check(sender, message) }
+            }
+        }
+    }
+}
 
 data class FilterGroup(
     val id: Long = System.currentTimeMillis(),
@@ -35,7 +46,24 @@ data class Condition(
     val id: Long = System.currentTimeMillis(),
     val type: String = "message_contains", 
     val keyword: String = ""
-)
+) {
+    fun check(sender: String, message: String): Boolean {
+        val msgLower = message.lowercase()
+        val keyLower = keyword.lowercase().trim()
+        val senderDigits = sender.replace(Regex("[^0-9]"), "")
+        val keyDigits = keyword.replace(Regex("[^0-9]"), "")
+
+        if (keyword.isBlank()) return false
+
+        return when (type) {
+            "message_contains" -> msgLower.contains(keyLower)
+            "message_not_contains" -> !msgLower.contains(keyLower)
+            "sender_is" -> senderDigits.isNotEmpty() && senderDigits.endsWith(keyDigits) && keyDigits.length >= 8
+            "sender_contains" -> senderDigits.contains(keyDigits)
+            else -> false
+        }
+    }
+}
 
 // --- Room DB: 전달 이력 ---
 @Entity(tableName = "forward_logs")

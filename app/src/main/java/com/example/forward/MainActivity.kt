@@ -111,7 +111,6 @@ class MainActivity : ComponentActivity() {
 
     private fun checkAndRequestPermissions() {
         val permissions = arrayOf(
-            Manifest.permission.RECEIVE_SMS,
             Manifest.permission.SEND_SMS,
             Manifest.permission.READ_PHONE_STATE,
             Manifest.permission.READ_CONTACTS
@@ -310,7 +309,7 @@ fun TestSimulatorScreen(profile: Profile, onBack: () -> Unit) {
             OutlinedTextField(value = testSender, onValueChange = { testSender = it }, label = { Text("가상 발신 번호") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = testMessage, onValueChange = { testMessage = it }, label = { Text("가상 메시지 내용") }, modifier = Modifier.fillMaxWidth())
             Button(onClick = {
-                val match = if (profile.filterGroups.isEmpty()) true else { profile.filterGroups.any { group -> if (group.logic == "AND") group.conditions.all { checkSim(it, testSender, testMessage) } else group.conditions.any { checkSim(it, testSender, testMessage) } } }
+                val match = profile.shouldForward(testSender, testMessage)
                 testResult = if (match) "✅ 필터 조건과 일치합니다!" else "❌ 조건과 일치하지 않습니다."
             }, modifier = Modifier.fillMaxWidth()) { Text("로직 시뮬레이션 실행") }
             Button(onClick = { sendActualTestSms(context, profile, testSender, testMessage) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)) { Text("실제 테스트 문자 발송") }
@@ -327,13 +326,6 @@ fun sendActualTestSms(context: Context, profile: Profile, from: String, body: St
         profile.targetNumbers.filter { it.isNotBlank() }.forEach { target -> smsManager.sendMultipartTextMessage(target, null, parts, null, null) }
         Toast.makeText(context, "테스트 문자가 발송되었습니다.", Toast.LENGTH_SHORT).show()
     } catch (e: Exception) { Toast.makeText(context, "발송 실패: ${e.message}", Toast.LENGTH_LONG).show() }
-}
-
-fun checkSim(condition: Condition, sender: String, message: String): Boolean {
-    val msg = message.lowercase(); val key = condition.keyword.lowercase().trim()
-    val sDigits = sender.replace(Regex("[^0-9]"), ""); val kDigits = condition.keyword.replace(Regex("[^0-9]"), "")
-    if (condition.keyword.isBlank()) return false
-    return when (condition.type) { "message_contains" -> msg.contains(key); "message_not_contains" -> !msg.contains(key); "sender_is" -> sDigits.isNotEmpty() && sDigits.endsWith(kDigits) && kDigits.length >= 8; "sender_contains" -> sDigits.contains(kDigits); else -> false }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
