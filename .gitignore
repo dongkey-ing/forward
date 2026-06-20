@@ -1,0 +1,21 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+# 서명 키스토어 — 절대 공개 저장소에 올리지 말 것
+key
+*.jks
+*.keystore
+# 릴리즈 빌드 결과물
+/app/release
